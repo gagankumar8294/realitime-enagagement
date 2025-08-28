@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import { useEffect, useState } from "react";
 import styles from "./mai.module.css";
@@ -8,18 +8,28 @@ import {
   addDoc,
   onSnapshot,
   query,
-  orderBy
+  orderBy,
+  serverTimestamp
 } from "firebase/firestore";
 
-export default function Hom() {
+export default function Home() {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [passwordInput, setPasswordInput] = useState("");
+
+  // Hardcoded password (change this!)
+  const PASSWORD = "gaga123";
+
+  // State for Firestore
   const [subscribers, setSubscribers] = useState([]);
   const [commenters, setCommenters] = useState([]);
   const [likes, setLikes] = useState([]);
   const [category, setCategory] = useState("Subscribers");
   const [name, setName] = useState("");
 
-  // 🔥 Real-time listeners
+  // Firestore listeners
   useEffect(() => {
+    if (!authenticated) return; // only fetch if logged in
+
     const fetchData = (col, setState) => {
       const q = query(collection(db, col), orderBy("createdAt", "desc"));
       return onSnapshot(q, (snapshot) => {
@@ -36,26 +46,57 @@ export default function Hom() {
       unsub2();
       unsub3();
     };
-  }, []);
+  }, [authenticated]);
 
-  // 🔥 Add to Firestore
+  // Submit form
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name) return;
 
     await addDoc(collection(db, category), {
       name,
-      createdAt: new Date()
+      createdAt: serverTimestamp()
     });
     setName("");
   };
 
+  // Password check
+  const handleLogin = (e) => {
+    e.preventDefault();
+    if (passwordInput === PASSWORD) {
+      setAuthenticated(true);
+    } else {
+      alert("Wrong password!");
+    }
+  };
+
+  // Render login if not authenticated
+  if (!authenticated) {
+    return (
+      <div className={styles.loginContainer}>
+        <h1 className={styles.title}>Enter Password</h1>
+        <form onSubmit={handleLogin} className={styles.form}>
+          <input
+            type="password"
+            placeholder="Password"
+            value={passwordInput}
+            onChange={(e) => setPasswordInput(e.target.value)}
+            className={styles.input}
+          />
+          <button type="submit" className={styles.button}>
+            Login
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  // Render main page after login
   return (
     <div className={styles.container}>
       <h1 className={styles.title}>Community Wall</h1>
 
       <div className={styles.boxContainer}>
-        {/* Subscribers */}
         <div className={styles.box}>
           <h2>Subscribers</h2>
           {subscribers.map((item) => (
@@ -65,7 +106,6 @@ export default function Hom() {
           ))}
         </div>
 
-        {/* Commenters */}
         <div className={styles.box}>
           <h2>Commenters</h2>
           {commenters.map((item) => (
@@ -75,7 +115,6 @@ export default function Hom() {
           ))}
         </div>
 
-        {/* Likes */}
         <div className={styles.box}>
           <h2>Likes</h2>
           {likes.map((item) => (
@@ -86,7 +125,6 @@ export default function Hom() {
         </div>
       </div>
 
-      {/* Form */}
       <form className={styles.form} onSubmit={handleSubmit}>
         <select
           value={category}
